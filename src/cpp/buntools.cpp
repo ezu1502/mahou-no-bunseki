@@ -83,3 +83,40 @@ void buntools::runtime_error(const std::string& error_message){
     display_error(error_message);
     throw std::runtime_error(error_message);
 }   
+
+
+
+bool buntools::math::is_power_of_two(std::size_t number){
+    return number != 0 && (number & (number - 1)) == 0;
+}
+
+std::size_t buntools::math::next_power_of_two(std::size_t number){
+    if (is_power_of_two(number)){
+        return number;
+    }
+
+    std::size_t i = 1;
+
+    while (i < number){
+        i *= 2;
+    }
+
+    return i;
+}
+
+std::size_t reverse_bits(std::size_t index, std::size_t bit_count){
+    if (index == 0){
+        return 0;
+    }
+    std::size_t result = 0;
+
+    for (std::size_t i = 0; i < bit_count; i++){
+        auto last_bit = 1 & index;
+        index >>= 1;
+
+        result <<= 1;
+        result |= last_bit;
+    }
+}
+
+

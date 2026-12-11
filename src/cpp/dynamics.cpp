@@ -12,8 +12,9 @@
 
 
 using SampleVec = std::vector<float>;
+using SampleSpan = std::span<const float>; // * Vectors são convertidos em spans ao serem passados pra funçõesque recebem span
 
-float rms(const SampleVec& samples){
+float rms(const SampleSpan samples){
     REJECT_EMPTY;
 
     double result = 0.0f;
@@ -27,21 +28,7 @@ float rms(const SampleVec& samples){
     return std::sqrt(result);
 }
 
-float rms(const std::span<const float> samples){ // * Overload pra usar com std::span
-    REJECT_EMPTY;
-
-    double result = 0.0f;
-
-    for (const float sample : samples){
-        result += sample * sample;
-    }
-    
-    result /= samples.size();
-
-    return std::sqrt(result);
-}
-
-float p2p_amplitude(const SampleVec& samples){
+float p2p_amplitude(const SampleSpan samples){
     REJECT_EMPTY;
 
     float minimum = samples[0];
@@ -60,7 +47,7 @@ float p2p_amplitude(const SampleVec& samples){
     return maximum - minimum;
 }
 
-float peak_amplitude(const SampleVec& samples){
+float peak_amplitude(const SampleSpan samples){
     REJECT_EMPTY;
 
     float maximum = std::abs(samples[0]);
@@ -75,7 +62,7 @@ float peak_amplitude(const SampleVec& samples){
     return maximum;
 }
 
-float min_amplitude(const SampleVec& samples){
+float min_amplitude(const SampleSpan samples){
     REJECT_EMPTY;
 
     float minimum = samples[0];
@@ -89,7 +76,7 @@ float min_amplitude(const SampleVec& samples){
     return minimum;
 }
 
-float max_amplitude(const SampleVec& samples){
+float max_amplitude(const SampleSpan samples){
     REJECT_EMPTY;
 
     float maximum = samples[0];
@@ -103,12 +90,12 @@ float max_amplitude(const SampleVec& samples){
     return maximum;
 }
 
-float crest_factor(const SampleVec& samples){
+float crest_factor(const SampleSpan samples){
     float rms_value = rms(samples);
     return rms_value == 0.0f ? 0.0f : peak_amplitude(samples) / rms_value;
 }
 
-float mean_amplitude(const SampleVec& samples){
+float mean_amplitude(const SampleSpan samples){
     REJECT_EMPTY;
 
     double result = 0.0f;
@@ -120,11 +107,11 @@ float mean_amplitude(const SampleVec& samples){
     return result / samples.size();
 }
 
-float dc_offset(const SampleVec& samples){
+float dc_offset(const SampleSpan samples){
     return mean_amplitude(samples);
 }
 
-float mean_absolute_amplitude(const SampleVec& samples){
+float mean_absolute_amplitude(const SampleSpan samples){
     REJECT_EMPTY;
 
     double result = 0.0f;
@@ -136,7 +123,7 @@ float mean_absolute_amplitude(const SampleVec& samples){
     return result / samples.size();
 }
 
-float mean_deviation(const SampleVec& samples){
+float mean_deviation(const SampleSpan samples){
     double mean = mean_amplitude(samples); // Já rejeita empty
 
     double deviation = 0.0f;
@@ -148,7 +135,7 @@ float mean_deviation(const SampleVec& samples){
     return deviation / samples.size();
 }
 
-float variance(const SampleVec& samples){
+float variance(const SampleSpan samples){
     double mean = mean_amplitude(samples); // Já rejeita empty
 
     double result = 0.0f;
@@ -161,23 +148,23 @@ float variance(const SampleVec& samples){
     return result / samples.size();
 }
 
-float standard_deviation(const SampleVec& samples){
+float standard_deviation(const SampleSpan samples){
     return std::sqrt(variance(samples)); // Já rejeita empty
 }
 
-float peak_dbfs(const SampleVec& samples){
+float peak_dbfs(const SampleSpan samples){
     float peak = peak_amplitude(samples); // Já rejeita empty
 
     return peak == 0 ? 0.0f : 20.0f * std::log10(peak);
 }
 
-float rms_dbfs(const SampleVec& samples){
+float rms_dbfs(const SampleSpan samples){
     float rms_value = rms(samples); // Já rejeita empty
 
     return rms_value == 0 ? 0.0f : 20.0f * std::log10(rms_value);
 }
 
-float silence_ratio(const SampleVec& samples, const float threshold){
+float silence_ratio(const SampleSpan samples, const float threshold){
     REJECT_EMPTY;
 
     if (threshold < 0 || threshold > 1){
@@ -195,32 +182,62 @@ float silence_ratio(const SampleVec& samples, const float threshold){
     return static_cast<float>(silent_samples) / samples.size();
 }
 
-std::vector<float> short_time_rms(const SampleVec& samples, std::size_t window_size, std::size_t hop_size){
+
+// * SHORT TIME FUNCTIONS
+
+std::vector<float> short_time_dynamic(
+    const SampleSpan samples,
+    std::size_t window_size,
+    std::size_t hop_size,
+    float (*dynamic_function)(SampleSpan)
+){
     REJECT_EMPTY;
 
     if (hop_size == 0){
         buntools::invalid_argument("Hop size must be greater than zero!");
     }
-
     if (window_size == 0){
         buntools::invalid_argument("Window size must be greater than zero!");
+    }
+    if (window_size > samples.size()){
+        buntools::invalid_argument("Window size cannot exceed samples.size()!");
+    }
+
+    if (dynamic_function == nullptr){
+        buntools::invalid_argument("Dynamic function cannot be null!");
     }
 
     std::vector<float> result;
 
-    for (std::size_t i = 0, len = samples.size(); i + window_size <= len; i += hop_size){
+    for (std::size_t i = 0, len = samples.size(); i <= len - window_size; i += hop_size){
         std::span<const float> window(
             samples.data() + i,
             window_size
         );
 
-        result.push_back(rms(window));
+        result.push_back(dynamic_function(window));
     }  
     
     return result;
 }
 
+std::vector<float> short_time_rms(const SampleSpan samples, std::size_t window_size, std::size_t hop_size){
+    return short_time_dynamic(
+        samples,
+        window_size,
+        hop_size,
+        rms
+    );
+}
 
+std::vector<float> short_time_mean_absolute_amplitude(const SampleSpan samples, std::size_t window_size, std::size_t hop_size){
+    return short_time_dynamic(
+        samples,
+        window_size,
+        hop_size,
+        mean_absolute_amplitude
+    );
+}
 
 
 #undef REJECT_EMPTY

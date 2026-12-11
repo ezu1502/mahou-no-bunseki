@@ -17,6 +17,7 @@ target_include_directories(miniaudio PUBLIC # Adiciona a pasta external aos luga
 add_library(buncore STATIC # Cria o target do buncore
     src/cpp/buntools.cpp
     src/cpp/dynamics.cpp
+    src/cpp/spectral.cpp
 )
 
 target_link_libraries(buncore PRIVATE miniaudio) # Coloca o miniaudio como dependência do buncore
