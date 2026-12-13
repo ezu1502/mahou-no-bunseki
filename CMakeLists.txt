@@ -18,6 +18,7 @@ add_library(buncore STATIC # Cria o target do buncore
     src/cpp/buntools.cpp
     src/cpp/dynamics.cpp
     src/cpp/spectral.cpp
+    src/cpp/rhythm.cpp
 )
 
 target_link_libraries(buncore PRIVATE miniaudio) # Coloca o miniaudio como dependência do buncore

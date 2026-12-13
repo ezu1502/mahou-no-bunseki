@@ -1,3 +1,5 @@
+#pragma once
+
 #include <vector>
 #include <span>
 
@@ -10,23 +12,19 @@ float p2p_amplitude(const SampleSpan samples);
 float peak_amplitude(const SampleSpan samples);
 
 float min_amplitude(const SampleSpan samples);
-
 float max_amplitude(const SampleSpan samples);
+float mean_amplitude(const SampleSpan samples);
 
 float crest_factor(const SampleSpan samples);
-
-float mean_amplitude(const SampleSpan samples);
 
 float dc_offset(const SampleSpan samples);
 float mean_absolute_amplitude(const SampleSpan samples);
 
 float mean_deviation(const SampleSpan samples);
-
 float variance(const SampleSpan samples);
 float standard_deviation(const SampleSpan samples);
 
 float peak_dbfs(const SampleSpan samples);
-
 float rms_dbfs(const SampleSpan samples);
 
 float silence_ratio(const SampleSpan samples, const float threshold);

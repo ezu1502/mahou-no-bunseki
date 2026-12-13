@@ -1,11 +1,17 @@
 #include "buntools.hpp"
 
+#include <algorithm>
 #include <miniaudio.h>
 #include <string>
 #include <vector>
 #include <expected>
 #include <stdexcept>
 #include <iostream>
+#include <span>
+
+std::vector<std::vector<float>> buntools::slicer(std::span<const float> samples, std::size_t window_size, std::size_t hop_size){
+    // terminar se conveniente. Caso contrário, apagar
+}
 
 std::expected<std::vector<float>, std::string> buntools::get_samples(const std::string& audio_path){
     ma_decoder_config config = ma_decoder_config_init(
@@ -84,8 +90,6 @@ void buntools::runtime_error(const std::string& error_message){
     throw std::runtime_error(error_message);
 }   
 
-
-
 bool buntools::math::is_power_of_two(std::size_t number){
     return number != 0 && (number & (number - 1)) == 0;
 }
@@ -104,7 +108,7 @@ std::size_t buntools::math::next_power_of_two(std::size_t number){
     return i;
 }
 
-std::size_t reverse_bits(std::size_t index, std::size_t bit_count){
+std::size_t buntools::math::reverse_bits(std::size_t index, std::size_t bit_count){
     if (index == 0){
         return 0;
     }
@@ -118,5 +122,14 @@ std::size_t reverse_bits(std::size_t index, std::size_t bit_count){
         result |= last_bit;
     }
 }
+
+
+template <typename T>
+requires std::is_arithmetic_v<T>
+T buntools::math::ReLU(T number){
+    return std::max(static_cast<T>(0), number);
+}
+
+
 
 
